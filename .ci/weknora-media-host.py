@@ -116,9 +116,11 @@ def main():
         assert len(report['cases']) == len(PRODUCTS) == 10
         assert all(any(call['service'] == row['slug'] and call['correct_bearer'] and call['method'] == 'tools/list'
                        for call in CALLS) for row in report['cases'])
-        assert all(call['method'] in ('initialize', 'tools/list', 'notifications/initialized', 'resources/list', 'prompts/list')
-                   for call in CALLS), CALLS
+        observed_methods = {row['method'] for row in CALLS}
+        assert observed_methods <= {'server/discover', 'initialize', 'tools/list', 'notifications/initialized',
+                                    'resources/list', 'prompts/list'}, observed_methods
         report['fixture_metadata_requests'] = len(CALLS)
+        report['fixture_request_methods'] = sorted(observed_methods)
         report['bearer_credentials_redacted'] = True
         report['sqlite_records_persisted_after_restart'] = True
         RESULT.write_text(json.dumps(report, indent=2) + '\n')
