@@ -1,0 +1,60 @@
+name: WeKnora isolated host build
+on:
+  push:
+    branches: [ci/ace-weknora-act-15-20261130]
+    paths: [.github/workflows/ace-weknora-host-build.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [stable, candidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26'
+          cache: true
+      - name: Materialize exact stable or candidate source
+        env:
+          HOST_KIND: ${{ matrix.host }}
+        run: |
+          set -euo pipefail
+          stable=71c32af9273482e0dad013d0e3bea2f4d719516c
+          base=c3786353b79b0541ebd5c37b40b6fbd905053ef6
+          candidate=3753197088574c2aff1d75b427122dc0bbe8f975
+          mkdir -p "$RUNNER_TEMP/weknora-src" "$RUNNER_TEMP/weknora-out"
+          if [[ "$HOST_KIND" == stable ]]; then
+            git fetch --no-tags https://github.com/Tencent/WeKnora.git "$stable"
+            source="$stable"
+          else
+            git fetch --no-tags https://github.com/Tencent/WeKnora.git "$base"
+            git fetch --no-tags https://github.com/AceDataCloud/WeKnora.git "$candidate"
+            source=$(git merge-tree --write-tree "$base" "$candidate")
+            test "$source" = 6c1f89da2d8e6eacc7518a5c3fc814e7da0f924f
+          fi
+          git archive "$source" | tar -xf - -C "$RUNNER_TEMP/weknora-src"
+          printf '%s\n' "$source" > "$RUNNER_TEMP/weknora-out/source-ref.txt"
+          cp "$RUNNER_TEMP/weknora-src/VERSION" "$RUNNER_TEMP/weknora-out/version.txt"
+      - name: Build the Lite backend with the release flags
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/weknora-src"
+          export EDITION=lite CGO_ENABLED=1 CGO_CFLAGS='-Wno-deprecated-declarations'
+          export GITHUB_SHA="$(cat "$RUNNER_TEMP/weknora-out/source-ref.txt")"
+          ldflags="$(./scripts/get_version.sh ldflags) -X 'google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn'"
+          go build -buildvcs=false -tags sqlite_fts5 -ldflags="-w -s $ldflags" -o "$RUNNER_TEMP/weknora-out/WeKnora-lite" ./cmd/server
+          cp -R config "$RUNNER_TEMP/weknora-out/"
+          cd "$RUNNER_TEMP/weknora-out"
+          sha256sum WeKnora-lite > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: weknora-${{ matrix.host }}-host
+          path: ${{ runner.temp }}/weknora-out
+          retention-days: 3
