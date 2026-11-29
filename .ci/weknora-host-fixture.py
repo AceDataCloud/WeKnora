@@ -25,7 +25,8 @@ HTTP = build_opener(ProxyHandler({}))
 CALLS = []
 CHAT_MODEL = "gpt-6.2-sol" if CANDIDATE else "gpt-4o"
 MESSAGES_MODEL = "claude-sonnet-5-5" if CANDIDATE else "claude-sonnet-4-5"
-TOOL_ARGS = {"task": "host-fixture-plan", "steps": [{"id": "1", "description": "Check the fixture", "status": "completed"}]}
+TOOL_NAME = "thinking"
+TOOL_ARGS = {"thought": "Check the synthetic fixture", "next_thought_needed": False, "thought_number": 1, "total_thoughts": 1}
 
 
 class FakeModel(BaseHTTPRequestHandler):
@@ -37,11 +38,11 @@ class FakeModel(BaseHTTPRequestHandler):
         model = body.get("model")
         bearer = self.headers.get("Authorization") == "Bearer " + MODEL_TOKEN
         x_api_key = self.headers.get("x-api-key") == MODEL_TOKEN
-        tool_schema = any(tool.get("function", {}).get("name") == "todo_write" for tool in body.get("tools", []))
+        tool_schema = any(tool.get("function", {}).get("name") == TOOL_NAME for tool in body.get("tools", []))
         tool_result = any(item.get("role") == "tool" and item.get("tool_call_id") == "fake-call"
-                          and "host-fixture-plan" in str(item.get("content", "")) for item in body.get("messages", []))
+                          and "Thought process recorded" in str(item.get("content", "")) for item in body.get("messages", []))
         row = {"path": self.path, "model": model, "bearer": bearer, "x_api_key": x_api_key,
-               "stream": bool(body.get("stream")), "todo_schema": tool_schema, "todo_result": tool_result}
+               "stream": bool(body.get("stream")), "tool_schema": tool_schema, "tool_result": tool_result}
         CALLS.append(row)
 
         if self.path == "/v1/messages":
@@ -59,7 +60,7 @@ class FakeModel(BaseHTTPRequestHandler):
         if tool_schema and not tool_result:
             finish = "tool_calls"
             message = {"role": "assistant", "tool_calls": [{"index": 0, "id": "fake-call", "type": "function",
-                       "function": {"name": "todo_write", "arguments": json.dumps(TOOL_ARGS)}}]}
+                       "function": {"name": TOOL_NAME, "arguments": json.dumps(TOOL_ARGS)}}]}
         chunk = {"id": "chatcmpl-fixture", "created": 1, "model": model}
         if not body.get("stream"):
             chunk.update(object="chat.completion", choices=[{"index": 0, "finish_reason": finish, "message": message}])
@@ -151,7 +152,7 @@ class WebUI:
     def chat(self, path, payload, expected):
         session = self.request("POST", "/sessions", {"title": "Host fixture"}, expect=201)["data"]["id"]
         events = self.request("POST", f"/{path}/{session}", {"disable_title": True, **payload}, sse=True)
-        assert expected in events, (path, events[-5000:])
+        assert expected in events, (path, events[-5000:], CALLS)
         assert '"response_type":"error"' not in events, (path, events[-3000:])
         return session
 
@@ -187,7 +188,7 @@ def verify():
                 proof["ace_catalog_registered"] = CANDIDATE
                 if CANDIDATE:
                     data = catalog["data"]
-                    assert data["id"] == "acedatacloud" and data["auth"] == "bearer" and data["icon"].startswith("data:image/svg+xml")
+                    assert data["value"] == "acedatacloud" and data["auth"] == "bearer" and data["icon"].startswith("data:image/svg+xml")
                     models = {model["id"]: model for model in data["models"]}
                     proof["ace_catalog_count"] = len(models)
                     assert len(models) == 103, len(models)
@@ -203,7 +204,7 @@ def verify():
                 ui.request("PUT", defaults, {"chat_model_id": chat_id, "utility_model_id": chat_id})
                 agent = ui.request("POST", "/agents", {"name": "Loopback Tool Fixture", "config": {
                     "agent_mode": "smart-reasoning", "model_id": chat_id, "max_iterations": 4,
-                    "allowed_tools": ["todo_write"], "kb_selection_mode": "none", "mcp_selection_mode": "none",
+                    "allowed_tools": [TOOL_NAME], "kb_selection_mode": "none", "mcp_selection_mode": "none",
                     "skills_selection_mode": "none", "question_suggestions": {"enabled": False},
                 }}, expect=201)["data"]["id"]
 
@@ -214,7 +215,7 @@ def verify():
                 assert stored["name"] == CHAT_MODEL and stored["parameters"]["provider"] == provider
                 assert stored["parameters"]["base_url"] == fake_url and MODEL_TOKEN not in json.dumps(stored)
                 agent_cfg = ui.request("GET", f"/agents/{agent}")["data"]["config"]
-                assert agent_cfg["model_id"] == chat_id and "todo_write" in agent_cfg["allowed_tools"]
+                assert agent_cfg["model_id"] == chat_id and TOOL_NAME in agent_cfg["allowed_tools"]
                 proof["sqlite_config_survives_restart"] = True
 
                 default_session = ui.chat("knowledge-chat", {"query": "Default model fixture"}, "default fixture reply")
@@ -234,10 +235,10 @@ def verify():
                     assert not messages[0]["thinking_present"] and not messages[0]["output_config_present"], messages
                 proof["messages_saved_credential_and_protocol"] = True
 
-                ui.chat("agent-chat", {"query": "Use todo_write once for the synthetic plan", "agent_id": agent,
+                ui.chat("agent-chat", {"query": "Use the thinking tool once for the synthetic fixture", "agent_id": agent,
                                         "agent_enabled": True}, "tool fixture reply")
-                assert any(row["model"] == CHAT_MODEL and row["bearer"] and row["todo_schema"] for row in CALLS)
-                assert any(row["model"] == CHAT_MODEL and row["bearer"] and row["todo_result"] for row in CALLS)
+                assert any(row["model"] == CHAT_MODEL and row["bearer"] and row["tool_schema"] for row in CALLS)
+                assert any(row["model"] == CHAT_MODEL and row["bearer"] and row["tool_result"] for row in CALLS)
                 proof["agent_tool_round_trip"] = True
                 proof["loopback_calls"] = CALLS
                 return proof
