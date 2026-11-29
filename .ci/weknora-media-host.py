@@ -90,11 +90,12 @@ def main():
                     slug = product['slug']
                     url = f'http://127.0.0.1:{server.server_port}/{slug}/mcp'
                     created = visible_data(ui, 'POST', '/mcp-services', {'name': product['name'], 'url': url,
-                        'transport_type': 'http-streamable', 'auth_config': {'auth_type': 'bearer'}})['data']
+                        'transport_type': 'http-streamable',
+                        'auth_config': {'auth_type': 'api_key', 'api_key_header': 'Authorization'}})['data']
                     base = '/mcp-services/' + created['id']
                     denied = visible_data(ui, 'POST', base + '/test', {})['data']
                     assert not denied['success'], slug
-                    visible_data(ui, 'PUT', base + '/credentials', {'token': TOKENS[slug]})
+                    visible_data(ui, 'PUT', base + '/credentials', {'api_key': 'Bearer ' + TOKENS[slug]})
                     accepted = visible_data(ui, 'POST', base + '/test', {})['data']
                     assert accepted['success'], (slug, accepted)
                     listed = visible_data(ui, 'GET', base + '/tools')['data']
@@ -108,7 +109,8 @@ def main():
                 for row in report['cases']:
                     path = '/mcp-services/' + row['service_id']
                     stored = visible_data(ui, 'GET', path)['data']
-                    assert stored['name'] == row['native_name'] and stored['auth_config']['auth_type'] == 'bearer'
+                    assert stored['name'] == row['native_name'] and stored['auth_config']['auth_type'] == 'api_key'
+                    assert stored['auth_config']['api_key_header'] == 'Authorization'
                     listed = visible_data(ui, 'GET', path + '/tools')['data']
                     assert sorted(tool['name'] for tool in listed) == row['tool_names']
                     row['connected_after_restart'] = True
@@ -122,6 +124,7 @@ def main():
         report['fixture_metadata_requests'] = len(CALLS)
         report['fixture_request_methods'] = sorted(observed_methods)
         report['bearer_credentials_redacted'] = True
+        report['released_ui_credential_strategy'] = 'api_key Authorization header with a Bearer value'
         report['sqlite_records_persisted_after_restart'] = True
         RESULT.write_text(json.dumps(report, indent=2) + '\n')
         print(json.dumps({'cases': len(report['cases']), 'fixture_metadata_requests': len(CALLS), 'paid_calls': 0}))
