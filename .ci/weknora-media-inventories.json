@@ -1,0 +1,212 @@
+[
+  {
+    "slug": "suno",
+    "name": "Suno by Ace Data Cloud",
+    "hosted_url": "https://suno.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "suno",
+    "tools": [
+      "suno_generate_music",
+      "suno_generate_custom_music",
+      "suno_extend_music",
+      "suno_cover_music",
+      "suno_concat_music",
+      "suno_generate_with_persona",
+      "suno_remaster_music",
+      "suno_stems_music",
+      "suno_replace_section",
+      "suno_upload_extend",
+      "suno_upload_cover",
+      "suno_mashup_music",
+      "suno_all_stems_music",
+      "suno_generate_with_persona_vox",
+      "suno_underpainting",
+      "suno_overpainting",
+      "suno_samples_music",
+      "suno_generate_inspo",
+      "suno_add_stem",
+      "suno_extract_stem",
+      "suno_generate_sound",
+      "suno_adjust_speed",
+      "suno_create_custom_model",
+      "suno_get_custom_model",
+      "suno_list_custom_models",
+      "suno_generate_with_custom_model",
+      "suno_archive_custom_model",
+      "suno_list_models",
+      "suno_list_actions",
+      "suno_get_lyric_format_guide",
+      "suno_generate_lyrics",
+      "suno_get_mp4",
+      "suno_get_timing",
+      "suno_check_audio_availability",
+      "suno_extract_vocals",
+      "suno_get_wav",
+      "suno_get_mp3",
+      "suno_get_midi",
+      "suno_create_persona",
+      "suno_list_personas",
+      "suno_delete_persona",
+      "suno_manage_project",
+      "suno_optimize_style",
+      "suno_mashup_lyrics",
+      "suno_upload_audio",
+      "suno_create_voice",
+      "suno_get_task",
+      "suno_get_tasks_batch"
+    ]
+  },
+  {
+    "slug": "seedance",
+    "name": "Seedance by Ace Data Cloud",
+    "hosted_url": "https://seedance.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "seedance",
+    "tools": [
+      "seedance_list_models",
+      "seedance_list_resolutions",
+      "seedance_list_actions",
+      "seedance_get_task",
+      "seedance_get_tasks_batch",
+      "seedance_generate_video",
+      "seedance_generate_video_from_image"
+    ]
+  },
+  {
+    "slug": "happyhorse",
+    "name": "HappyHorse by Ace Data Cloud",
+    "hosted_url": "https://happyhorse.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "happyhorse",
+    "tools": [
+      "happyhorse_list_models",
+      "happyhorse_get_task",
+      "happyhorse_get_tasks_batch",
+      "happyhorse_generate_video",
+      "happyhorse_generate_video_from_image",
+      "happyhorse_generate_video_from_references",
+      "happyhorse_edit_video"
+    ]
+  },
+  {
+    "slug": "gpt-image",
+    "name": "GPT Image by Ace Data Cloud",
+    "hosted_url": "https://openai.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "openai",
+    "tools": [
+      "openai_text_to_speech",
+      "openai_transcribe_audio",
+      "openai_chat_completion",
+      "openai_create_embedding",
+      "openai_generate_image",
+      "openai_edit_image",
+      "openai_get_models",
+      "openai_get_realtime_connection_info",
+      "openai_list_chat_models",
+      "openai_list_image_models",
+      "openai_list_embedding_models",
+      "openai_get_usage_guide",
+      "openai_create_response",
+      "openai_get_task",
+      "openai_list_tasks"
+    ]
+  },
+  {
+    "slug": "nano-banana",
+    "name": "Nano Banana by Ace Data Cloud",
+    "hosted_url": "https://nanobanana.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "nanobanana",
+    "tools": [
+      "nanobanana_generate_image",
+      "nanobanana_edit_image",
+      "nanobanana_list_models",
+      "nanobanana_get_task",
+      "nanobanana_get_tasks_batch"
+    ]
+  },
+  {
+    "slug": "acemusic",
+    "name": "ACE Music by Ace Data Cloud",
+    "hosted_url": "https://acemusic.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "acemusic",
+    "tools": [
+      "acemusic_upload_asset",
+      "acemusic_get_asset",
+      "acemusic_list_assets",
+      "acemusic_generate_music",
+      "acemusic_generate_custom_music",
+      "acemusic_upload_audio",
+      "acemusic_cover_audio",
+      "acemusic_mashup_audio",
+      "acemusic_list_models",
+      "acemusic_get_capabilities",
+      "acemusic_generate_lyrics",
+      "acemusic_get_task",
+      "acemusic_get_tasks_batch",
+      "acemusic_list_tasks"
+    ]
+  },
+  {
+    "slug": "veo",
+    "name": "Veo by Ace Data Cloud",
+    "hosted_url": "https://veo.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "veo",
+    "tools": [
+      "veo_list_models",
+      "veo_list_actions",
+      "veo_get_prompt_guide",
+      "veo_get_task",
+      "veo_get_tasks_batch",
+      "veo_text_to_video",
+      "veo_image_to_video",
+      "veo_get_1080p"
+    ]
+  },
+  {
+    "slug": "serp",
+    "name": "Google Search by Ace Data Cloud",
+    "hosted_url": "https://serp.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "serp",
+    "tools": [
+      "serp_list_search_types",
+      "serp_list_countries",
+      "serp_list_languages",
+      "serp_list_time_ranges",
+      "serp_get_usage_guide",
+      "serp_google_search",
+      "serp_google_images",
+      "serp_google_news",
+      "serp_google_videos",
+      "serp_google_places",
+      "serp_google_maps"
+    ]
+  },
+  {
+    "slug": "seedream",
+    "name": "Seedream by Ace Data Cloud",
+    "hosted_url": "https://seedream.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "seedream",
+    "tools": [
+      "seedream_generate_image",
+      "seedream_edit_image",
+      "seedream_decompose_image",
+      "seedream_list_models",
+      "seedream_list_sizes",
+      "seedream_get_task",
+      "seedream_get_tasks_batch"
+    ]
+  },
+  {
+    "slug": "wan",
+    "name": "Wan by Ace Data Cloud",
+    "hosted_url": "https://wan.mcp.acedata.cloud/mcp",
+    "hosted_server_name": "wan",
+    "tools": [
+      "wan_list_models",
+      "wan_list_resolutions",
+      "wan_list_actions",
+      "wan_get_task",
+      "wan_get_tasks_batch",
+      "wan_generate_video",
+      "wan_generate_video_from_image",
+      "wan_generate_video_all_in_one"
+    ]
+  }
+]

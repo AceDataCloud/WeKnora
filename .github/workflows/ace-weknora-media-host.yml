@@ -1,0 +1,57 @@
+name: WeKnora stable MCP profiles
+on:
+  push:
+    branches: [ci/ace-weknora-media-host-20261130]
+    paths: [.github/workflows/ace-weknora-media-host.yml, .ci/weknora-media-*]
+permissions:
+  contents: read
+jobs:
+  stable-mcp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26'
+          cache: true
+      - name: Materialize v0.9.1 source
+        run: |
+          set -euo pipefail
+          stable=71c32af9273482e0dad013d0e3bea2f4d719516c
+          git fetch --no-tags https://github.com/Tencent/WeKnora.git "$stable"
+          mkdir -p "$RUNNER_TEMP/weknora-src" "$RUNNER_TEMP/weknora-out"
+          git archive "$stable" | tar -xf - -C "$RUNNER_TEMP/weknora-src"
+          printf '%s\n' "$stable" > "$RUNNER_TEMP/weknora-out/source-ref.txt"
+          cp "$RUNNER_TEMP/weknora-src/VERSION" "$RUNNER_TEMP/weknora-out/version.txt"
+      - name: Build Lite with the published build flags
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/weknora-src"
+          export EDITION=lite CGO_ENABLED=1 CGO_CFLAGS='-Wno-deprecated-declarations'
+          export GITHUB_SHA="$(cat "$RUNNER_TEMP/weknora-out/source-ref.txt")"
+          ldflags="$(./scripts/get_version.sh ldflags) -X 'google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn'"
+          go build -buildvcs=false -tags sqlite_fts5 -ldflags="-w -s $ldflags" -o "$RUNNER_TEMP/weknora-out/WeKnora-lite" ./cmd/server
+          cp -R config migrations "$RUNNER_TEMP/weknora-out/"
+          cd "$RUNNER_TEMP/weknora-out"
+          sha256sum WeKnora-lite > SHA256SUMS
+      - name: Verify native MCP installation on loopback
+        run: |
+          set -euo pipefail
+          sudo unshare --net bash -c '
+            set -e
+            ip link set lo up
+            runuser -u "$SUDO_USER" -- /usr/bin/python3 "$@"
+          ' _ "$PWD/.ci/weknora-media-host.py" "$RUNNER_TEMP/weknora-out" stable "$RUNNER_TEMP/weknora-out/media-proof.json"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: weknora-stable-media-proof
+          path: |
+            ${{ runner.temp }}/weknora-out/*proof.json
+            ${{ runner.temp }}/weknora-out/source-ref.txt
+            ${{ runner.temp }}/weknora-out/version.txt
+            ${{ runner.temp }}/weknora-out/SHA256SUMS
+          retention-days: 3
