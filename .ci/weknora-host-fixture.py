@@ -177,7 +177,7 @@ def verify():
                 if (ROOT / name).exists():
                     (work / name).symlink_to(ROOT / name, target_is_directory=True)
             ui = WebUI(work)
-            login = {"email": "weknora-host-proof@example.com", "password": "Fixture-" + secrets.token_hex(16)}
+            login = {"email": "weknora-host-proof@example.com", "password": "Fixture1-" + secrets.token_hex(10)}
             with ui.running():
                 ui.request("POST", "/auth/register", {"username": "weknora-host-proof", **login}, expect=201)
                 ui.token = ui.request("POST", "/auth/login", login)["token"]
