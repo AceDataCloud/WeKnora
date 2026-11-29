@@ -2,7 +2,7 @@ name: WeKnora isolated host build
 on:
   push:
     branches: [ci/ace-weknora-act-15-20261130]
-    paths: [.github/workflows/ace-weknora-host-build.yml]
+    paths: [.github/workflows/ace-weknora-host-build.yml, .ci/weknora-host-fixture.py]
 permissions:
   contents: read
 jobs:
@@ -50,11 +50,26 @@ jobs:
           export GITHUB_SHA="$(cat "$RUNNER_TEMP/weknora-out/source-ref.txt")"
           ldflags="$(./scripts/get_version.sh ldflags) -X 'google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn'"
           go build -buildvcs=false -tags sqlite_fts5 -ldflags="-w -s $ldflags" -o "$RUNNER_TEMP/weknora-out/WeKnora-lite" ./cmd/server
-          cp -R config "$RUNNER_TEMP/weknora-out/"
+          cp -R config migrations "$RUNNER_TEMP/weknora-out/"
           cd "$RUNNER_TEMP/weknora-out"
           sha256sum WeKnora-lite > SHA256SUMS
+      - name: Run isolated host fixture without an outbound interface
+        env:
+          HOST_KIND: ${{ matrix.host }}
+        run: |
+          set -euo pipefail
+          sudo unshare --net bash -c '
+            set -e
+            ip link set lo up
+            runuser -u "$SUDO_USER" -- /usr/bin/python3 "$@"
+          ' _ "$PWD/.ci/weknora-host-fixture.py" "$RUNNER_TEMP/weknora-out" "$HOST_KIND" "$RUNNER_TEMP/weknora-out/host-proof.json"
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: weknora-${{ matrix.host }}-host
-          path: ${{ runner.temp }}/weknora-out
+          path: |
+            ${{ runner.temp }}/weknora-out/*proof.json
+            ${{ runner.temp }}/weknora-out/*ref.txt
+            ${{ runner.temp }}/weknora-out/version.txt
+            ${{ runner.temp }}/weknora-out/SHA256SUMS
           retention-days: 3
